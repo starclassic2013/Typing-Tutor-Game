@@ -1,0 +1,292 @@
+import pygame
+import random
+import sys
+
+pygame.init()
+clock = pygame.time.Clock()
+WIDTH, HEIGHT = (800, 600)
+pygame.display.set_caption("Typing Tutor")
+
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+
+Font_Small = pygame.font.SysFont("Times New Roman", 20)
+Font = pygame.font.SysFont("Times New Roman", 32)
+Font_Large = pygame.font.SysFont("Times New Roman", 38)
+
+
+try:
+    main_background = pygame.image.load("images/background/main_menu.png")
+except Exception:
+    main_background = pygame.Surface((WIDTH, HEIGHT))
+    main_background.fill((10, 10, 30))
+
+WHITE = (255, 255, 255)
+count = 0
+final_score = 0
+
+
+ALLOWED_STAGE1 = "asdfghjkl"             # home row only
+ALLOWED_STAGE2 = "asdfghjklzxcvbnm"      # home + bottom rows
+ALLOWED_STAGE3 = "abcdefghijklmnopqrstuvwxyz"
+
+word_list = [
+    "ask","sad","lad","dad","fad","add","all","fall","flask","lass",
+    "sack","lack","jack","back","hack","mack","black","slack","clack","knack",
+    "smack","snack","mask","masks","flack","smash","slash","clash","flash","bash",
+    "dash","lash","sash","cash","shack","shacks","glass","class","mass","sass",
+    "gas","lag","sag","jag","jam","clam","slam","scan","clan","glad",
+    "clad","sand","hand","land","flag","slag","flax","lava","java","cava",
+    "canal","canals","ban","band","bands","banana","bananas","bandana","cab","scab",
+    "slab","bland","sandbag","sandbags","flan","scandal","scandals","gland","glands","clang",
+    "clangs","bang","bangs","sang","fang","fangs","hang","hangs","shank","shanks",
+    "blank","blanks","flank","flanks","bank","banks","jazz","jazzman","ash","gnash",
+    "quiz","quick","quack","quit","quiet","queen","query","quote","quartz","quake",
+    "zebra","zone","zoom","zinc","zap","zero","zen","zest","zigzag","zombie",
+    "xray","xenon","xerox","xylophone","axis","exit","extra","exam","example","exile",
+    "yarn","yawn","yoga","yard","yell","yes","yolk","young","youth","yield",
+    "vase","vast","value","vivid","vote","vocal","vortex","visit","virus","venue",
+    "wolf","wand","wood","word","work","warm","warn","warp","wrap","wrist",
+    "kite","kind","king","keep","keen","kick","knot","knob","know","knock",
+    "octopus","orange","open","order","oval","opera","orbit","option","offer","oak",
+    "echo","each","east","easy","earth","edge","ever","even","evil","elf",
+    "tiger","table","tack","tame","tape","task","tank","tone","tool","town",
+    "moon","mop","map","man","many","math","mask","meet","melt","menu",
+    "apple","angle","actor","after","again","agent","album","alien","alone","along",
+    "baker","basic","batch","beach","beast","begin","below","bench","berry","birth",
+    "candy","carry","cause","cease","chain","chair","chalk","chant","charm","chase",
+    "daisy","dance","dated","dealt","death","debut","decay","delay","demon","dense",
+    "eager","early","earth","eight","elbow","elder","elect","elite","empty","entry",
+    "fairy","faith","false","fancy","fatal","fault","feast","fence","fifty","final",
+    "giant","giddy","given","globe","grace","grade","grain","grand","grant","graph",
+    "habit","happy","harsh","haven","hazel","heart","heavy","honey","honor","hotel",
+    "ivory","image","imply","index","input","irony","issue","items","ivies","ideal",
+    "jelly","jolly","jumpy","jewel","joint","judge","juice","jokes","jaded","junta",
+    "koala","kneel","knife","knock","known","karma","kayak","keeps","kicks","kitty",
+    "lemon","latch","later","laugh","layer","learn","leave","level","light","limit",
+    "magic","major","maker","march","match","medal","metal","might","minor","model",
+    "naked","nasty","naval","nears","necks","nerve","never","noble","noise","north",
+    "oasis","ocean","offer","often","onion","open","opera","orbit","organ","oxide",
+    "piano","place","plant","plate","plaza","point","pound","power","press","pride",
+    "queen","query","quick","quiet","quilt","quite","quota","quote","quest","quill",
+    "radio","raise","ranch","reach","react","ready","refer","relax","reply","river",
+    "salad","sauce","scale","scare","scene","scent","scope","score","scout","serve",
+    "table","taken","taste","teach","teeth","tiger","title","token","total","tower",
+    "uncle","under","union","unite","unity","upper","upset","urban","urges","usage",
+    "valor","value","vapor","vault","vegan","verse","video","vigor","vital","vivid",
+    "wager","waist","watch","water","weigh","weird","wheel","while","whine","white",
+    "xenon","xerox","xylem","xysti","xenia","xenic","xylan","xenon","xeric","xylol",
+    "yearn","yeast","yield","young","yours","youth","yummy","yells","yoked","yarns",
+    "zebra","zesty","zonal","zones","zeros","zincs","zilch","zippy","zombi","zoomy"
+]
+
+def filter_words_by_letters(words, letters):
+    allowed = set(letters.lower())
+    return [w for w in words if set(w.lower()) <= allowed]
+
+MASTER_WORDS = word_list[:]
+stage1_words = filter_words_by_letters(MASTER_WORDS, ALLOWED_STAGE1)
+stage2_words = filter_words_by_letters(MASTER_WORDS, ALLOWED_STAGE2)
+stage3_words = filter_words_by_letters(MASTER_WORDS, ALLOWED_STAGE3)
+
+
+
+def draw_text(text, font, color, surface, x, y):
+    textobj = font.render(text, True, color)
+    textrect = textobj.get_rect(center=(x, y))
+    surface.blit(textobj,textrect)
+
+def show_main_menu():
+    while True:
+        screen.blit(main_background, (0,0))
+        draw_text("Typing Tutor", Font_Large, WHITE, screen, WIDTH // 2, 25)
+        draw_text(f"Current Score: {final_score}", Font_Small, WHITE, screen, WIDTH // 2, 50)
+        draw_text("Press Spacebar to Start", Font_Small, WHITE, screen, WIDTH // 2, 70)
+        pygame.display.flip()
+        
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                pygame.quit()
+                sys.exit()
+                
+            if event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_SPACE:
+                    return
+                
+
+        
+        
+        
+class Word:
+    def __init__(self, text):
+        self.text = text
+        self.x = random.randint(50, WIDTH - 150)
+        self.y = 0
+        self.speed = random.uniform(0.05, 0.15)  # Vary speed slightly
+
+    def draw(self, screen):
+        word_surface = Font.render(self.text, True, (255, 255, 255))
+        screen.blit(word_surface, (self.x, self.y))
+
+    def move(self, speed):
+        self.y += speed
+    
+    
+def is_overlapping(new_word, existing_word, buffer=80):
+    for word in existing_word:
+        if abs(new_word.x - word.x) < buffer and abs(new_word.y - word.y) < buffer:
+            return True
+    return False
+
+def word_count(user_input, correct_word):
+    return user_input == correct_word
+
+
+            
+def show_game_over(score):
+    screen.fill((30,30,30))
+    draw_text("Game Over", Font_Large, WHITE, screen, WIDTH // 2, HEIGHT //2-100)
+    draw_text("Final Score", Font_Large, WHITE, screen, WIDTH // 2, HEIGHT // 2-40)
+    draw_text(str(score), Font_Large, WHITE, screen, WIDTH //  2, HEIGHT // 2+10)
+    draw_text("Press Spacebar to Play Again", Font_Small, WHITE, screen, WIDTH // 2, HEIGHT // 2+60)
+    pygame.display.flip()
+    
+    while True:
+        
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                pygame.quit()
+                sys.exit()
+            
+            elif event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_SPACE:
+                    return True
+                elif event.key == pygame.K_ESCAPE:
+                    pygame.quit()
+                    sys.exit()
+
+
+
+def some_function():
+    global final_score
+    typed_text = ""
+    word_objects = []
+    count = 0
+    word_speed = 0.15
+    elapsed_time = 0
+    
+    speed_up_interval = 20000
+    speed_increment = 0.15
+    running = True
+    frame_count = 0
+    
+    current_words = stage1_words[:] if stage1_words else word_list[:]
+    stage2_enabled = False
+    stage3_enabled = False
+    
+    level_overlay_until = None
+    overlay_text = None
+    
+    #initial spawn
+    while len(word_objects) < 5:
+        new_word = Word(random.choice(current_words))
+        if not is_overlapping(new_word, word_objects):
+            word_objects.append(new_word)
+            
+    while running:
+        frame_count += 1
+        dt = clock.tick(60)
+        elapsed_time += dt
+        now = pygame.time.get_ticks()
+        
+        if elapsed_time >= speed_up_interval:
+            word_speed += speed_increment
+            elapsed_time = 0 
+        
+        screen.fill((0, 0, 0))
+
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                pygame.quit()
+                sys.exit()
+                
+            elif event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_RETURN:
+                    typed_text = ""
+                    
+                elif event.key == pygame.K_BACKSPACE:
+                    typed_text = typed_text[:-1]
+                    
+                else:
+                    typed_text += event.unicode.lower()
+     
+
+
+    # Move and draw all words
+        for word in word_objects:
+            word.move(word_speed)
+            word.draw(screen)
+
+    # Check if typed word matches any
+        for w in list(word_objects):
+            if typed_text == w.text.lower():
+                count += 1
+                word_objects.remove(w)
+                
+                while True:
+                    new_word = Word(random.choice(current_words))
+                    if not is_overlapping(new_word, word_objects):
+                        word_objects.append(new_word)
+                        break
+                typed_text = ""
+                        
+        if not stage2_enabled and count >= 40:
+            stage2_enabled = True
+            current_words = stage2_words if stage2_words else current_words
+                #re-roll visible words to new list
+            for w in word_objects:
+                w.text = random.choice(current_words)
+            overlay_text = "Level 2!"
+            level_overlay_until = now + 2000
+            
+        if stage2_enabled and not stage3_enabled and count >= 80:
+            stage3_enabled = True
+            current_words = stage3_words if stage3_words else current_words
+            for w in word_objects:
+                w.text = random.choice(current_words)
+            overlay_text = "Level 3"
+            level_overlay_until = now + 2000
+            
+        if level_overlay_until and now < level_overlay_until:
+            overlay = Font_Large.render(overlay_text or "Level Up", True, WHITE)
+            rect = overlay.get_rect(center=(WIDTH // 2, HEIGHT // 2))
+            dim = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+            dim.fill((0, 0, 0, 140))
+            screen.blit(dim, (0, 0))
+            screen.blit(overlay, rect)
+            
+        else:
+            level_overlay_until = None
+            overlay_text = None
+                
+        typed_surface = Font.render(typed_text, True, (0, 255, 0))
+        screen.blit(typed_surface, (50, HEIGHT - 50))
+        
+                
+        for word in word_objects:
+            if word.y > HEIGHT:
+                if show_game_over(count):
+                    final_score = count
+                    return "restart"
+                    
+        pygame.display.flip()
+            
+while True:
+    show_main_menu()
+    result = some_function()
+    if result == "restart":
+        continue
+    else:
+        break
+    
+pygame.quit()
+sys.exit()
